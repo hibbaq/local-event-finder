@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Event Finder - Browse</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .events-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 24px;
+        margin-top: 32px;
+      }
+      .event-card {
+        background: white;
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+      .event-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+      .event-image {
+        height: 160px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 48px;
+        color: white;
+      }
+      .event-info {
+        padding: 20px;
+      }
+      .event-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .event-date,
+      .event-location,
+      .event-price {
+        color: #666;
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      .filters-section {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        margin-bottom: 32px;
+      }
+      .filters {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+      .filters input,
+      .filters select {
+        padding: 12px 16px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 16px;
+        flex: 1;
+        min-width: 150px;
+      }
+      .loading {
+        text-align: center;
+        padding: 60px;
+        font-size: 18px;
+        color: #888;
+      }
+      nav {
+        background: white;
+        padding: 16px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+      .logo {
+        font-size: 20px;
+        font-weight: 600;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .nav-links a {
+        color: #555;
+        text-decoration: none;
+        margin-left: 24px;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="logo">🎪 Local Event Finder</div>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="browse.html">Browse Events</a>
+        <a href="dashboard.html">Dashboard</a>
+      </div>
+    </nav>
+
+    <div class="container">
+      <div class="filters-section">
+        <h2>Find Events</h2>
+        <div class="filters">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search events..."
+            onkeyup="loadEvents()"
+          />
+          <select id="categoryFilter" onchange="loadEvents()">
+            <option value="all">All Categories</option>
+            <option value="Music">🎵 Music</option>
+            <option value="Tech">💻 Tech</option>
+            <option value="Food">🍔 Food</option>
+            <option value="Art">🎨 Art</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="eventsGrid" class="events-grid">
+        <div class="loading">Loading events...</div>
+      </div>
+    </div>
+
+    <script>
+      async function loadEvents() {
+        const search = document.getElementById("searchInput").value;
+        const category = document.getElementById("categoryFilter").value;
+
+        let url = "http://localhost:8080/api/events";
+
+        try {
+          const response = await fetch(url);
+          let events = await response.json();
+
+          // Apply filters manually
+          if (search) {
+            events = events.filter((e) =>
+              e.title.toLowerCase().includes(search.toLowerCase()),
+            );
+          }
+          if (category && category !== "all") {
+            events = events.filter((e) => e.category === category);
+          }
+
+          const grid = document.getElementById("eventsGrid");
+
+          if (events.length === 0) {
+            grid.innerHTML =
+              '<div class="loading">No events found. Try different filters!</div>';
+            return;
+          }
+
+          grid.innerHTML = events
+            .map(
+              (event) => `
+                    <div class="event-card" onclick="viewEvent(${event.id})">
+                        <div class="event-image">${event.image === "https://example.com/image.jpg" ? "🎪" : event.image}</div>
+                        <div class="event-info">
+                            <div class="event-title">${event.title}</div>
+                            <div class="event-date">📅 ${event.date}</div>
+                            <div class="event-location">📍 ${event.location}</div>
+                            <div class="event-price">💰 ${event.price}</div>
+                        </div>
+                    </div>
+                `,
+            )
+            .join("");
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("eventsGrid").innerHTML =
+            '<div class="loading">⚠️ Cannot connect to server. Make sure backend is running.</div>';
+        }
+      }
+
+      function viewEvent(id) {
+        window.location.href = `event-details.html?id=${id}`;
+      }
+
+      // Load events when page loads
+      loadEvents();
+    </script>
+  </body>
+</html>

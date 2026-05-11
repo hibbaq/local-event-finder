@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Event Finder - Event Details</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <div class="nav-container">
+        <div class="logo">🎪 Local Event Finder</div>
+        <div class="nav-links">
+          <a href="index.html">Home</a>
+          <a href="browse.html">Browse Events</a>
+          <a href="dashboard.html">Dashboard</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container" id="eventContainer">
+      <div class="loading">Loading event details...</div>
+    </div>
+
+    <script>
+      const urlParams = new URLSearchParams(window.location.search);
+      const eventId = urlParams.get("id");
+
+      async function loadEvent() {
+        const response = await fetch(
+          `http://localhost:8080/api/events/${eventId}`,
+        );
+        const event = await response.json();
+
+        document.getElementById("eventContainer").innerHTML = `
+                <div class="event-details">
+                    <div class="event-details-image">${event.image}</div>
+                    <h1>${event.title}</h1>
+                    <div class="event-meta">
+                        <span>📅 ${event.date}</span>
+                        <span>📍 ${event.location}</span>
+                        <span>💰 ${event.price}</span>
+                        <span>👥 Capacity: ${event.capacity}</span>
+                    </div>
+                    <p class="event-description">${event.description}</p>
+                    
+                    <div class="waitlist-section">
+                        <h3>Join Waitlist</h3>
+                        <input type="text" id="userName" placeholder="Your name">
+                        <input type="email" id="userEmail" placeholder="Your email">
+                        <button class="btn" onclick="joinWaitlist()">Request Spot</button>
+                        <div id="waitlistMessage"></div>
+                    </div>
+                    
+                    <a href="browse.html" class="btn-secondary">← Back to Browse</a>
+                </div>
+            `;
+      }
+
+      async function joinWaitlist() {
+        const userName = document.getElementById("userName").value;
+        const userEmail = document.getElementById("userEmail").value;
+
+        if (!userName || !userEmail) {
+          alert("Please enter your name and email");
+          return;
+        }
+
+        const response = await fetch("http://localhost:8080/api/waitlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            eventId: parseInt(eventId),
+            userName,
+            userEmail,
+          }),
+        });
+
+        const result = await response.json();
+        document.getElementById("waitlistMessage").innerHTML =
+          `<div class="success">✅ ${result.message} Position: ${result.position}</div>`;
+      }
+
+      loadEvent();
+    </script>
+  </body>
+</html>

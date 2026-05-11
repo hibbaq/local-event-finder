@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Local Event Finder - Dashboard</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: system-ui, sans-serif;
+        background: #f8f9fa;
+        color: #1a1a1a;
+      }
+      nav {
+        background: white;
+        padding: 16px 32px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+      .logo {
+        font-size: 20px;
+        font-weight: 600;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .nav-links a {
+        color: #555;
+        text-decoration: none;
+        margin-left: 24px;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+      h2 {
+        margin-bottom: 24px;
+      }
+      .dashboard-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      }
+      .dashboard-card-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #eee;
+      }
+      .event-icon {
+        font-size: 32px;
+      }
+      .event-title-dash {
+        font-weight: 600;
+        font-size: 18px;
+        flex: 1;
+      }
+      .waitlist-count {
+        background: #667eea;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 14px;
+      }
+      .waitlist-details ul {
+        margin-top: 12px;
+        padding-left: 20px;
+      }
+      .waitlist-details li {
+        margin: 8px 0;
+        color: #555;
+      }
+      .loading {
+        text-align: center;
+        padding: 60px;
+        color: #888;
+      }
+      .no-waitlist {
+        color: #888;
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="logo">🎪 Local Event Finder</div>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="browse.html">Browse Events</a>
+        <a href="dashboard.html">Dashboard</a>
+      </div>
+    </nav>
+
+    <div class="container">
+      <h2>📊 Event Dashboard</h2>
+      <div id="eventsList" class="dashboard-list">
+        <div class="loading">Loading events and waitlists...</div>
+      </div>
+    </div>
+
+    <script>
+      async function loadDashboard() {
+        try {
+          // Fetch all events
+          const eventsResponse = await fetch(
+            "http://localhost:8080/api/events",
+          );
+          const events = await eventsResponse.json();
+
+          const container = document.getElementById("eventsList");
+
+          // For each event, fetch its waitlist
+          let html = "";
+
+          for (const event of events) {
+            const waitlistResponse = await fetch(
+              `http://localhost:8080/api/waitlist/${event.id}`,
+            );
+            let waitlist = await waitlistResponse.json();
+
+            // Ensure waitlist is an array
+            if (!Array.isArray(waitlist)) {
+              waitlist = [];
+            }
+
+            html += `
+                        <div class="dashboard-card">
+                            <div class="dashboard-card-header">
+                                <span class="event-icon">${event.image === "https://example.com/image.jpg" ? "🎪" : event.image}</span>
+                                <span class="event-title-dash">${event.title}</span>
+                                <span class="waitlist-count">📋 ${waitlist.length} on waitlist</span>
+                            </div>
+                            <div class="waitlist-details">
+                                <strong>Waitlist:</strong>
+                                ${
+                                  waitlist.length === 0
+                                    ? '<p class="no-waitlist">No one on waitlist yet</p>'
+                                    : `<ul>${waitlist.map((w) => `<li>${w.userName} (${w.userEmail}) - Position ${w.position}</li>`).join("")}</ul>`
+                                }
+                            </div>
+                        </div>
+                    `;
+          }
+
+          container.innerHTML = html;
+        } catch (error) {
+          console.error("Error loading dashboard:", error);
+          document.getElementById("eventsList").innerHTML =
+            '<div class="loading">⚠️ Cannot connect to server. Make sure backend is running on port 8080</div>';
+        }
+      }
+
+      // Load dashboard when page loads
+      loadDashboard();
+    </script>
+  </body>
+</html>
